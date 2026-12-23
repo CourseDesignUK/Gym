@@ -6,7 +6,7 @@ body{margin:0;color:var(--frost);font:400 16px/1.5 var(--body);min-height:100vh;
 background:radial-gradient(60% 50% at 12% 8%,#1d3a78 0,transparent 70%),radial-gradient(50% 45% at 88% 12%,#4a2a7a 0,transparent 70%),radial-gradient(60% 55% at 80% 95%,#0f5a55 0,transparent 70%),radial-gradient(50% 45% at 8% 90%,#6a3a22 0,transparent 70%),#0b0f17;background-attachment:fixed}
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(232,240,249,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(232,240,249,.08) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 80% 50% at 50% 0,#000,transparent 70%);mask-image:radial-gradient(ellipse 80% 50% at 50% 0,#000,transparent 70%)}
 header{padding:calc(env(safe-area-inset-top) + 16px) 20px 4px;max-width:560px;margin:auto}
-h1{font:700 2.4rem/1 var(--display);margin:0 0 6px}h1 span{color:var(--signal)}
+h1{font:700 2.4rem/1 var(--display);margin:0 0 6px}
 h2,h3{font-family:var(--display);margin:0 0 6px;line-height:1.2}
 .eyebrow{margin:0 0 10px;color:var(--signal);font:600 .8rem var(--display);letter-spacing:.1em;text-transform:uppercase}
 main{max-width:560px;margin:auto;padding:8px 16px calc(env(safe-area-inset-bottom) + 170px)}
