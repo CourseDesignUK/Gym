@@ -4,7 +4,7 @@ const EX = {
   fly: ['Dumbbell fly', 3, '10–15', 75, 'Chest stretch and squeeze', ['Keep a soft, fixed bend in the elbows', 'Open wide in an arc, like hugging a tree', 'Squeeze the chest to bring the weights back'], 'Go light. Stop the stretch before your shoulders complain.'],
   dip: ['Chest dip', 3, '6–12', 90, 'Lower chest, triceps', ['Lean your torso forward to work the chest', 'Lower until upper arms are about level', 'Use an assisted machine if you cannot do 6 yet'], 'Do not drop deep or fast; it strains the shoulders.'],
   pushup: ['Push-up', 3, 'max', 60, 'Chest, triceps, core', ['Hands just wider than shoulders', 'Body in one straight line', 'Chest nearly to the floor, then lock out'], 'Do not let your hips sag.'],
-  curl: ['Barbell curl', 3, '8–12', 75, 'Biceps', ['Elbows pinned by your sides', 'Curl up, pause, lower over 2–3 seconds', 'Stand tall with glutes tight'], 'No swinging from the hips. Drop the weight if you have to.'],
+  curl: ['Dumbbell curl', 3, '8–12', 75, 'Biceps, weight is per arm', ['Elbows pinned by your sides, palms turning up', 'Curl up, pause, lower over 2–3 seconds', 'Stand tall with glutes tight'], 'No swinging from the hips. Drop the weight if you have to.'],
   hammer: ['Hammer curl', 3, '10–12', 60, 'Biceps, brachialis, forearms', ['Palms face each other throughout', 'Keep wrists straight', 'Alternate arms or curl both'], 'Do not let the elbows drift forward.'],
   closegrip: ['Close-grip bench press', 3, '8–10', 90, 'Triceps, inner chest', ['Hands about shoulder width', 'Elbows tucked close to your ribs', 'Press to full lockout'], 'A very narrow grip hurts the wrists.'],
   pushdown: ['Rope pushdown', 3, '10–15', 60, 'Triceps', ['Elbows stay at your sides', 'Spread the rope apart at the bottom', 'Squeeze for one second'], 'Do not lean your body weight onto the cable.'],
@@ -66,6 +66,7 @@ function renderTrain() {
 }
 
 // Starting weights in kg, used until a set has been logged. Reps start at the bottom of each range.
+const PER_ARM = ['curl', 'hammer', 'incline', 'fly', 'lateral', 'lunge'];
 const START_KG = { bench: 50, curl: 12, hammer: 12 };
 
 function exercise(id, setsToday, repsToday, restToday) {
@@ -95,9 +96,9 @@ function exercise(id, setsToday, repsToday, restToday) {
   for (let i = 0; i < nSets; i++) {
     const row = el('div', null, 'set'), kg = el('input'), r = el('input'), tick = el('button', '✓');
     const logged = history[today]?.[i], prev = logged || last[i] || last[last.length - 1];
-    Object.assign(kg, { type: 'number', inputMode: 'decimal', step: '0.5', min: '0', placeholder: 'kg', value: prev ? prev.kg || '' : START_KG[id] || '' });
+    Object.assign(kg, { type: 'number', inputMode: 'decimal', step: '0.5', min: '0', placeholder: PER_ARM.includes(id) ? 'kg/arm' : 'kg', value: prev ? prev.kg || '' : START_KG[id] || '' });
     Object.assign(r, { type: 'number', inputMode: 'numeric', min: '1', placeholder: unit, value: prev?.reps || parseInt(reps) || '' });
-    kg.setAttribute('aria-label', `Set ${i + 1} weight in kg`); r.setAttribute('aria-label', `Set ${i + 1} ${unit}`);
+    kg.setAttribute('aria-label', `Set ${i + 1} weight in kg${PER_ARM.includes(id) ? ' per arm' : ''}`); r.setAttribute('aria-label', `Set ${i + 1} ${unit}`);
     tick.setAttribute('aria-pressed', !!logged); tick.setAttribute('aria-label', `Log set ${i + 1}`);
     tick.onclick = () => {
       const list = history[today] ||= [];

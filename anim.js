@@ -57,7 +57,7 @@ const Anim = (() => {
         line([sh, hip, [hip[0] + 2, hip[1] + 26], [hip[0] + 26, hip[1] + 18]], BODY) + head([sh[0] - 4, sh[1] - 20]) +
         line([sh, elbow(sh, hand, -1), hand], ARM);
     },
-    curl: standing([92, 88], [86, -55], h => weight(h, 13)),
+    curl: standing([92, 88], [86, -55], h => weight(h, 8)),
     hammer: standing([92, 88], [88, -48], h => `<path d="M${h[0] - 3} ${h[1] - 12}l6 24" stroke="${BODY}" stroke-width="6" stroke-linecap="round"/>`),
     pushdown: standing([98, -35], [92, 82], h => `<path d="M158 12V172M158 16H138L${h[0]} ${h[1]}" stroke="${KIT}" stroke-width="3" fill="none"/>`),
     overhead: standing([-82, 128], [-85, 278], h => weight(h, 10)),

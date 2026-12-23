@@ -1,5 +1,5 @@
 // Network first so updates arrive; cached copy when offline.
-const CACHE = 'gym-v6';
+const CACHE = 'gym-v7';
 const SHELL = ['./', 'index.html', 'style.css', 'anim.js', 'app.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
