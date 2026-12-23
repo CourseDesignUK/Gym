@@ -18,7 +18,7 @@ const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 const nice = k => new Date(k + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const KEY = 'gym-data';
-const blank = { sets: {}, water: {}, weight: {}, goal: 3000, tab: 'Chest' };
+const blank = { sets: {}, water: {}, weight: {}, measures: {}, awake: false, goal: 3000, tab: 'Chest' };
 let data = { ...blank };
 try { data = { ...blank, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert('Could not save. Phone storage may be full.'); } };
@@ -69,9 +69,12 @@ function exercise(id) {
       if (list[i]) list[i] = null;
       else {
         if (!(+r.value > 0)) return r.focus();
-        list[i] = { kg: +kg.value || 0, reps: +r.value };
+        const set = { kg: +kg.value || 0, reps: +r.value }, old = best(id);
+        list[i] = set;
+        if (old && score(set) > score(old)) { row.classList.add('pb'); tick.textContent = '★'; }
         startRest(rest);
       }
+      if (!list[i]) { row.classList.remove('pb'); tick.textContent = '✓'; }
       tick.setAttribute('aria-pressed', !!list[i]); count.textContent = `${done()}/${nSets}`; save();
     };
     row.append(el('span', i + 1), kg, r, tick);
@@ -106,6 +109,119 @@ function showRest() {
 $('#restAdd').onclick = () => { restEnd += 30000; showRest(); };
 $('#restSkip').onclick = () => { clearInterval(restTimer); $('#rest').hidden = true; };
 
+/* ---------- Progress ---------- */
+const CHEST = ['bench', 'incline', 'fly', 'dip', 'pushup'], ARMS = ['closegrip', 'curl', 'hammer', 'pushdown', 'overhead'];
+// Estimated one-rep max (Epley). Bodyweight sets rank by reps, below any weighted set.
+const score = s => s.kg ? 1000 + s.kg * (1 + s.reps / 30) : s.reps;
+const topSet = list => list.filter(Boolean).reduce((a, b) => !a || score(b) > score(a) ? b : a, null);
+const best = id => topSet(Object.values(data.sets[id] || {}).flat());
+const label = s => s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} reps`;
+const trainedOn = (ids, key) => ids.some(id => data.sets[id]?.[key]?.some(Boolean));
+
+function lineChart(svg, keys, vals) {
+  svg.style.display = keys.length ? '' : 'none';
+  if (!keys.length) return svg.innerHTML = '';
+  const times = keys.map(k => Date.parse(k)), span = times.at(-1) - times[0];
+  const lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+  const pts = vals.map((v, i) => [span ? 34 + 276 * (times[i] - times[0]) / span : 172, 140 - 125 * (v - lo) / (hi - lo)]);
+  svg.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#FF5A1F" stroke-width="2.5"/>` +
+    pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#E8F0F9"/>`).join('') +
+    `<text x="0" y="18">${hi.toFixed(0)}</text><text x="0" y="143">${lo.toFixed(0)}</text><text x="34" y="157">${nice(keys[0])}</text><text x="310" y="157" text-anchor="end">${nice(keys.at(-1))}</text>`;
+}
+
+const monday = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
+function weekCount(start, ids) {
+  let n = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(d.getDate() + i); if (trainedOn(ids, day(d))) n++; }
+  return n;
+}
+let month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+function renderCalendar() {
+  const week = monday(new Date()), c = weekCount(week, CHEST), a = weekCount(week, ARMS);
+  const met = w => weekCount(w, CHEST) >= 2 && weekCount(w, ARMS) >= 2;
+  // The current week only adds to the streak once met; an unfinished week does not break it.
+  let streak = met(week) ? 1 : 0;
+  for (const w = new Date(week); ;) { w.setDate(w.getDate() - 7); if (!met(w)) break; streak++; }
+  $('#streak').textContent = `This week: chest ${c}/2, arms ${a}/2. Streak: ${streak} week${streak === 1 ? '' : 's'}.`;
+
+  $('#calTitle').textContent = month.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const cells = [...'MTWTFSS'].map(d => el('span', d, 'dow'));
+  for (let i = (month.getDay() + 6) % 7; i > 0; i--) cells.push(el('span'));
+  const last = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= last; n++) {
+    const key = day(new Date(month.getFullYear(), month.getMonth(), n));
+    const tags = (trainedOn(CHEST, key) ? 'C' : '') + (trainedOn(ARMS, key) ? 'A' : '');
+    const cell = el('div', n, (tags ? 'done ' : '') + (key === day() ? 'now' : ''));
+    cell.append(el('small', tags));
+    cells.push(cell);
+  }
+  $('#cal').replaceChildren(...cells);
+}
+$('#calPrev').onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar(); };
+$('#calNext').onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar(); };
+
+function renderStrength() {
+  const id = $('#chartEx').value, history = data.sets[id] || {};
+  const keys = Object.keys(history).filter(k => history[k].some(Boolean)).sort();
+  const tops = keys.map(k => topSet(history[k]));
+  const weighted = tops.some(s => s.kg);
+  const shown = keys.filter((k, i) => !weighted || tops[i].kg);
+  lineChart($('#strengthChart'), shown, shown.map(k => { const s = topSet(history[k]); return weighted ? s.kg * (1 + s.reps / 30) : s.reps; }));
+  $('#strengthNote').textContent = !shown.length ? 'Log a set to start this graph.' : weighted ? 'Estimated one-rep max in kg, best set each day.' : 'Most reps in a set each day.';
+}
+$('#chartEx').append(...Object.entries(EX).map(([id, e]) => new Option(e[0], id)));
+$('#chartEx').onchange = renderStrength;
+
+function renderProgress() {
+  renderCalendar();
+  const rows = Object.keys(EX).map(id => [id, best(id)]).filter(x => x[1]);
+  $('#bests').replaceChildren(...rows.map(([id, s]) => { const li = el('li'); li.append(el('span', EX[id][0]), el('b', label(s))); return li; }));
+  if (!rows.length) $('#bests').append(el('li', 'No sets logged yet.'));
+  renderStrength();
+}
+
+/* ---------- Measurements ---------- */
+function renderMeasures() {
+  const keys = Object.keys(data.measures).sort();
+  for (const [part, name] of [['chest', 'Chest'], ['arm', 'Arm']]) {
+    const has = keys.filter(k => data.measures[k][part]), vals = has.map(k => data.measures[k][part]);
+    lineChart($(`#${part}Chart`), has, vals);
+    const diff = vals.length > 1 ? vals.at(-1) - vals[0] : null;
+    $(`#${part}Summary`).textContent = !vals.length ? '' : `${name} ${vals.at(-1).toFixed(1)} cm` + (diff == null ? '' : `, ${diff >= 0 ? '+' : ''}${diff.toFixed(1)} cm since ${nice(has[0])}`);
+  }
+  $('#measureList').replaceChildren(...keys.slice(-6).reverse().map(k => {
+    const li = el('li'), del = el('button', '✕'), m = data.measures[k];
+    del.setAttribute('aria-label', 'Delete measurements for ' + nice(k));
+    del.onclick = () => { if (confirm(`Delete ${nice(k)}?`)) { delete data.measures[k]; save(); renderMeasures(); } };
+    li.append(el('span', nice(k)), el('b', [m.chest && `Chest ${m.chest}`, m.arm && `Arm ${m.arm}`].filter(Boolean).join(' · ')), del);
+    return li;
+  }));
+}
+$('#measureForm').onsubmit = e => {
+  e.preventDefault();
+  const m = {};
+  if ($('#mChest').value) m.chest = +$('#mChest').value;
+  if ($('#mArm').value) m.arm = +$('#mArm').value;
+  if (!m.chest && !m.arm) return;
+  data.measures[day()] = { ...data.measures[day()], ...m };
+  save(); e.target.reset(); document.activeElement.blur(); renderMeasures();
+};
+
+/* ---------- Keep screen on ---------- */
+let lock;
+async function applyAwake() {
+  const b = $('#awake');
+  b.setAttribute('aria-pressed', data.awake);
+  b.textContent = `Keep screen on: ${data.awake ? 'on' : 'off'}`;
+  if (!('wakeLock' in navigator)) { b.textContent = 'Keep screen on: not supported here'; b.disabled = true; return; }
+  try {
+    if (data.awake && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen');
+    if (!data.awake) { await lock?.release(); lock = null; }
+  } catch { b.textContent = 'Keep screen on: blocked (check Low Power Mode)'; }
+}
+$('#awake').onclick = () => { data.awake = !data.awake; save(); applyAwake(); };
+document.addEventListener('visibilitychange', applyAwake);
+
 /* ---------- Water ---------- */
 function renderWater() {
   const total = (data.water[day()] || []).reduce((a, b) => a + b, 0);
@@ -138,14 +254,9 @@ function renderWeight() {
     li.append(el('span', nice(k)), el('b', `${data.weight[k].toFixed(1)} kg`), del);
     return li;
   }));
-  if (!keys.length) { chart.innerHTML = ''; sum.textContent = 'No entries yet. Weigh in first thing, a few times a week.'; return; }
-
-  const vals = keys.map(k => data.weight[k]), times = keys.map(k => Date.parse(k));
-  const lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1, span = times.at(-1) - times[0];
-  const pts = keys.map((k, i) => [span ? 34 + 276 * (times[i] - times[0]) / span : 172, 140 - 125 * (vals[i] - lo) / (hi - lo)]);
-  chart.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#FF5A1F" stroke-width="2.5"/>` +
-    pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#E8F0F9"/>`).join('') +
-    `<text x="0" y="18">${hi.toFixed(0)}</text><text x="0" y="143">${lo.toFixed(0)}</text><text x="34" y="157">${nice(keys[0])}</text><text x="310" y="157" text-anchor="end">${nice(keys.at(-1))}</text>`;
+  lineChart(chart, keys, keys.map(k => data.weight[k]));
+  if (!keys.length) { sum.textContent = 'No entries yet. Weigh in first thing, a few times a week.'; return; }
+  const vals = keys.map(k => data.weight[k]), span = Date.parse(keys.at(-1)) - Date.parse(keys[0]);
 
   let text = `Now ${vals.at(-1).toFixed(1)} kg`;
   if (keys.length > 1) text += `, ${(vals.at(-1) - vals[0] >= 0 ? '+' : '')}${(vals.at(-1) - vals[0]).toFixed(1)} kg since ${nice(keys[0])}`;
@@ -253,7 +364,8 @@ $('#import').onchange = async e => {
     if (!obj(d.sets) || !obj(d.water) || !obj(d.weight)) throw 0;
     if (!Object.entries(d.weight).every(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && typeof v === 'number')) throw 0;
     if (!confirm('Replace your current logs with this backup?')) return;
-    data = { ...blank, ...d }; if (!DAYS[data.tab]) data.tab = 'Chest';
+    if (d.measures && !Object.entries(d.measures).every(([k, m]) => /^\d{4}-\d\d-\d\d$/.test(k) && obj(m) && Object.values(m).every(v => typeof v === 'number'))) throw 0;
+    data = { ...blank, measures: {}, ...d }; if (!DAYS[data.tab]) data.tab = 'Chest';
     data.goal = +data.goal || 3000; save(); renderAll();
   } catch { alert('That is not a Gym backup file.'); }
   finally { e.target.value = ''; }
@@ -263,6 +375,7 @@ $('#import').onchange = async e => {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
   document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-current', x === b));
+  if (b.dataset.tab === 'progress') renderProgress();
   scrollTo(0, 0);
 });
 let shownDay;
@@ -270,7 +383,7 @@ function renderAll() {
   shownDay = day();
   $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#weightDate').value = shownDay; $('#weightDate').max = shownDay;
-  renderTrain(); renderWater(); renderWeight();
+  renderTrain(); renderProgress(); renderWater(); renderWeight(); renderMeasures(); applyAwake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && day() !== shownDay) renderAll(); });
 renderAll();

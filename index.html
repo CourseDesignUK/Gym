@@ -20,6 +20,7 @@
 <main>
 <section id="train">
   <div class="seg" id="days"></div>
+  <button class="ghost wide" id="awake" aria-pressed="false">Keep screen on: off</button>
   <div id="exercises"></div>
   <div class="card">
     <p class="eyebrow">Bulking basics</p>
@@ -30,6 +31,23 @@
       <li>Eat a little more than you burn, with about 1.6–2.2 g protein per kg of bodyweight a day.</li>
       <li>Sleep 7–9 hours. Keep training back and legs for balance and healthy shoulders.</li>
     </ul>
+  </div>
+</section>
+
+<section id="progress" hidden>
+  <div class="card">
+    <p class="eyebrow">Consistency</p>
+    <p id="streak"></p>
+    <div class="month"><button class="ghost" id="calPrev" aria-label="Previous month">‹</button><h3 id="calTitle"></h3><button class="ghost" id="calNext" aria-label="Next month">›</button></div>
+    <div class="cal" id="cal"></div>
+    <p class="muted"><b class="key">C</b> chest &nbsp; <b class="key">A</b> arms</p>
+  </div>
+  <div class="card"><p class="eyebrow">Personal bests</p><ul id="bests" class="list"></ul></div>
+  <div class="card">
+    <p class="eyebrow">Strength</p>
+    <select id="chartEx" aria-label="Exercise"></select>
+    <p id="strengthNote" class="muted"></p>
+    <svg id="strengthChart" class="chart" viewBox="0 0 320 160"></svg>
   </div>
 </section>
 
@@ -67,8 +85,20 @@
   <div class="card">
     <p class="eyebrow">Trend</p>
     <div id="weightSummary" class="muted"></div>
-    <svg id="weightChart" viewBox="0 0 320 160"></svg>
+    <svg id="weightChart" class="chart" viewBox="0 0 320 160"></svg>
     <ul id="weightList" class="list"></ul>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Measurements (cm)</p>
+    <form id="measureForm" class="row">
+      <input id="mChest" type="number" inputmode="decimal" step="0.1" min="50" max="200" placeholder="Chest" aria-label="Chest in cm">
+      <input id="mArm" type="number" inputmode="decimal" step="0.1" min="15" max="80" placeholder="Arm" aria-label="Upper arm in cm">
+      <button class="btn">Save today</button>
+    </form>
+    <p class="muted">Measure relaxed, at the same time of day, every 2 weeks.</p>
+    <p id="chestSummary"></p><svg id="chestChart" class="chart" viewBox="0 0 320 160"></svg>
+    <p id="armSummary"></p><svg id="armChart" class="chart" viewBox="0 0 320 160"></svg>
+    <ul id="measureList" class="list"></ul>
   </div>
 </section>
 
@@ -107,8 +137,9 @@
 
 <nav>
   <button data-tab="train" aria-current="true">🏋️<span>Train</span></button>
+  <button data-tab="progress">📈<span>Progress</span></button>
   <button data-tab="water">💧<span>Water</span></button>
-  <button data-tab="weight">⚖️<span>Weight</span></button>
+  <button data-tab="weight">⚖️<span>Body</span></button>
   <button data-tab="music">🎧<span>Music</span></button>
 </nav>
 
