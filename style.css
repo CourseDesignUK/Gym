@@ -20,7 +20,7 @@ button,.btn,.ghost{font:600 .95rem var(--body);border-radius:8px;border:1px soli
 input{font:400 16px var(--body);color:var(--frost);background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:10px;min-width:0}
 input[type=range]{width:100%;accent-color:var(--signal);padding:0;border:0;background:none}
 .inline input{width:96px;margin-left:6px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .seg button[aria-pressed="true"]{background:var(--signal);color:var(--night)}
 summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
 summary::-webkit-details-marker{display:none}
@@ -66,3 +66,7 @@ select{width:100%;font:400 16px var(--body);color:var(--frost);background:var(--
 .cal .now{outline:2px solid var(--frost)}
 .key{color:var(--signal)}
 #measureForm input{width:90px}
+html,body{touch-action:pan-x pan-y}
+.seg button{padding:10px 2px;font-size:.82rem}
+.days details{border-top:1px solid var(--border);padding:8px 0;margin-top:8px}
+nav button{padding:6px 0;min-width:0}nav span{font-size:.68rem}

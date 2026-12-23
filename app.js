@@ -10,7 +10,29 @@ const EX = {
   pushdown: ['Rope pushdown', 3, '10–15', 60, 'Triceps', ['Elbows stay at your sides', 'Spread the rope apart at the bottom', 'Squeeze for one second'], 'Do not lean your body weight onto the cable.'],
   overhead: ['Overhead tricep extension', 3, '10–12', 60, 'Triceps long head', ['Upper arms point to the ceiling', 'Lower behind your head for a full stretch', 'Brace your abs so your back does not arch'], 'Start light and move slowly.']
 };
-const DAYS = { Chest: ['bench', 'incline', 'dip', 'fly', 'pushup'], Arms: ['closegrip', 'curl', 'overhead', 'hammer', 'pushdown'], Both: ['bench', 'incline', 'curl', 'pushdown', 'hammer', 'overhead'] };
+Object.assign(EX, {
+  pullup: ['Pull-up', 4, '5–10', 120, 'Back width, biceps', ['Start from a full hang', 'Drive elbows down to your ribs', 'Chin over the bar, then lower slowly'], 'Cannot do 5 yet? Use an assisted machine or a band.'],
+  row: ['Bent-over barbell row', 4, '6–10', 120, 'Mid back, rear shoulders', ['Hinge at the hips with a flat back', 'Pull the bar to your lower ribs', 'Squeeze the shoulder blades together'], 'Do not jerk the weight up with your lower back.'],
+  pulldown: ['Lat pulldown', 3, '8–12', 90, 'Lats', ['Chest up, slight lean back', 'Pull the bar to your upper chest', 'Let the arms straighten fully'], 'Never pull the bar behind your neck.'],
+  cablerow: ['Seated cable row', 3, '10–12', 90, 'Mid back', ['Sit tall with soft knees', 'Pull to your stomach, elbows close', 'Pause, then reach forward under control'], 'Do not rock your torso back and forth.'],
+  ohp: ['Overhead press', 4, '6–10', 120, 'Shoulders, triceps', ['Brace abs and glutes', 'Press in a straight line over your head', 'Move your head through once the bar passes'], 'Do not arch your lower back.'],
+  lateral: ['Lateral raise', 3, '12–15', 60, 'Side shoulders', ['Slight bend in the elbows', 'Raise to shoulder height', 'Lower slowly'], 'Go light. Swinging takes the work away.'],
+  squat: ['Back squat', 4, '6–10', 150, 'Quads, glutes', ['Bar on your upper back, feet shoulder width', 'Sit down between your heels', 'Knees follow your toes'], 'Set the safety bars. Keep your back flat.'],
+  rdl: ['Romanian deadlift', 3, '8–10', 120, 'Hamstrings, glutes', ['Soft knees, push your hips back', 'Bar slides close to your legs', 'Stop when you feel a hamstring stretch'], 'Never round your back.'],
+  lunge: ['Dumbbell split squat', 3, '8–12', 90, 'Legs, each side', ['Long stride, torso upright', 'Drop the back knee towards the floor', 'Push through the front heel'], 'Keep the front heel down.'],
+  calf: ['Calf raise', 3, '12–20', 60, 'Calves', ['Full stretch at the bottom', 'Rise as high as you can', 'Pause at the top'], 'Do not bounce.'],
+  crunch: ['Crunch', 3, '12–20', 45, 'Abs', ['Lower back stays on the floor', 'Curl ribs towards hips', 'Breathe out on the way up'], 'Do not pull on your neck.'],
+  plank: ['Plank', 3, '30–60', 45, 'Core, seconds held', ['Elbows under shoulders', 'Straight line from head to heels', 'Squeeze glutes and abs'], 'Stop when your hips start to sag.', 'secs'],
+  legraise: ['Hanging leg raise', 3, '8–15', 60, 'Lower abs, grip', ['Hang still first', 'Raise legs by tilting your pelvis up', 'Lower slowly'], 'No swinging. Bend your knees to make it easier.']
+});
+// Weekly programme, keyed by weekday (0 = Sunday). Entries are an exercise id, or [id, sets, reps, rest seconds].
+const PROGRAMME = {
+  1: { name: 'Upper strength', items: [['bench', 5, '4–6', 180], ['row', 5, '4–6', 180], ['ohp', 4, '5–8', 150], ['pullup', 3, '5–8', 120], ['closegrip', 3, '6–8', 120]] },
+  2: { name: 'Legs and abs', items: ['squat', 'rdl', 'lunge', 'calf', 'legraise', 'plank'] },
+  4: { name: 'Chest and back size', items: ['incline', 'pulldown', 'dip', 'cablerow', 'fly', 'curl'] },
+  5: { name: 'Shoulders and arms', items: ['lateral', ['ohp', 3, '8–12', 90], 'curl', 'overhead', 'hammer', 'pushdown', 'crunch'] }
+};
+const DAYS = { Today: null, Chest: ['bench', 'incline', 'dip', 'fly', 'pushup'], Arms: ['closegrip', 'curl', 'overhead', 'hammer', 'pushdown'], Back: ['pullup', 'row', 'pulldown', 'cablerow'], Shoulders: ['ohp', 'lateral'], Legs: ['squat', 'rdl', 'lunge', 'calf'], Abs: ['crunch', 'legraise', 'plank'] };
 
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
@@ -18,7 +40,7 @@ const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 const nice = k => new Date(k + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 const KEY = 'gym-data';
-const blank = { sets: {}, water: {}, weight: {}, measures: {}, awake: false, goal: 3000, tab: 'Chest' };
+const blank = { sets: {}, water: {}, weight: {}, measures: {}, awake: false, goal: 3000, tab: 'Today', start: '' };
 let data = { ...blank };
 try { data = { ...blank, ...JSON.parse(localStorage.getItem(KEY)) }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { alert('Could not save. Phone storage may be full.'); } };
@@ -26,16 +48,26 @@ navigator.storage?.persist?.();
 
 /* ---------- Training ---------- */
 function renderTrain() {
+  if (!(data.tab in DAYS)) data.tab = 'Today';
   $('#days').replaceChildren(...Object.keys(DAYS).map(n => {
     const b = el('button', n); b.setAttribute('aria-pressed', n === data.tab);
     b.onclick = () => { data.tab = n; save(); renderTrain(); };
     return b;
   }));
-  $('#exercises').replaceChildren(...DAYS[data.tab].map(exercise));
+  let items = DAYS[data.tab], intro = [];
+  if (data.tab === 'Today') {
+    const session = PROGRAMME[new Date().getDay()];
+    items = session?.items || [];
+    const note = el('div', null, 'card');
+    note.append(el('h3', session ? session.name : 'Rest day'), el('p', session ? 'Today in your programme. Warm up for 5 minutes and do 2 light sets first.' : 'Muscle grows while you recover. Eat well, walk and sleep. Pick a body part above if you want to train anyway.', 'muted'));
+    intro = [note];
+  }
+  $('#exercises').replaceChildren(...intro, ...items.map(x => exercise(...[].concat(x))));
 }
 
-function exercise(id) {
-  const [name, nSets, reps, rest, muscles, hints, warn] = EX[id];
+function exercise(id, setsToday, repsToday, restToday) {
+  const [name, baseSets, baseReps, baseRest, muscles, hints, warn, unit = 'reps'] = EX[id];
+  const nSets = setsToday || baseSets, reps = repsToday || baseReps, rest = restToday || baseRest;
   const today = day(), history = data.sets[id] ||= {};
   const done = () => (history[today] || []).filter(Boolean).length;
   const card = el('details', null, 'card');
@@ -61,8 +93,8 @@ function exercise(id) {
     const row = el('div', null, 'set'), kg = el('input'), r = el('input'), tick = el('button', '✓');
     const logged = history[today]?.[i], prev = logged || last[i] || last[last.length - 1];
     Object.assign(kg, { type: 'number', inputMode: 'decimal', step: '0.5', min: '0', placeholder: 'kg', value: prev?.kg || '' });
-    Object.assign(r, { type: 'number', inputMode: 'numeric', min: '1', placeholder: 'reps', value: prev?.reps || '' });
-    kg.setAttribute('aria-label', `Set ${i + 1} weight in kg`); r.setAttribute('aria-label', `Set ${i + 1} reps`);
+    Object.assign(r, { type: 'number', inputMode: 'numeric', min: '1', placeholder: unit, value: prev?.reps || '' });
+    kg.setAttribute('aria-label', `Set ${i + 1} weight in kg`); r.setAttribute('aria-label', `Set ${i + 1} ${unit}`);
     tick.setAttribute('aria-pressed', !!logged); tick.setAttribute('aria-label', `Log set ${i + 1}`);
     tick.onclick = () => {
       const list = history[today] ||= [];
@@ -96,7 +128,7 @@ function tick(now) {
 let restEnd = 0, restTimer, ctx;
 function startRest(sec) {
   restEnd = Date.now() + sec * 1000;
-  try { ctx ||= new AudioContext(); ctx.resume(); } catch {}
+  if ($('#audio').paused) try { ctx ||= new AudioContext(); ctx.resume(); } catch {}
   clearInterval(restTimer); restTimer = setInterval(showRest, 250); showRest();
 }
 function showRest() {
@@ -104,7 +136,7 @@ function showRest() {
   $('#rest').hidden = left <= 0;
   if (left > 0) return $('#restLeft').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   clearInterval(restTimer);
-  if (ctx) { const o = ctx.createOscillator(); o.frequency.value = 880; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .3); }
+  if (ctx && $('#audio').paused) { const o = ctx.createOscillator(); o.frequency.value = 880; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .3); }
 }
 $('#restAdd').onclick = () => { restEnd += 30000; showRest(); };
 $('#restSkip').onclick = () => { clearInterval(restTimer); $('#rest').hidden = true; };
@@ -115,7 +147,7 @@ const CHEST = ['bench', 'incline', 'fly', 'dip', 'pushup'], ARMS = ['closegrip',
 const score = s => s.kg ? 1000 + s.kg * (1 + s.reps / 30) : s.reps;
 const topSet = list => list.filter(Boolean).reduce((a, b) => !a || score(b) > score(a) ? b : a, null);
 const best = id => topSet(Object.values(data.sets[id] || {}).flat());
-const label = s => s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} reps`;
+const label = (s, unit = 'reps') => s.kg ? `${s.kg} kg × ${s.reps}` : `${s.reps} ${unit}`;
 const trainedOn = (ids, key) => ids.some(id => data.sets[id]?.[key]?.some(Boolean));
 
 function lineChart(svg, keys, vals) {
@@ -151,7 +183,7 @@ function renderCalendar() {
   for (let n = 1; n <= last; n++) {
     const key = day(new Date(month.getFullYear(), month.getMonth(), n));
     const tags = (trainedOn(CHEST, key) ? 'C' : '') + (trainedOn(ARMS, key) ? 'A' : '');
-    const cell = el('div', n, (tags ? 'done ' : '') + (key === day() ? 'now' : ''));
+    const cell = el('div', n, (trainedOn(Object.keys(EX), key) ? 'done ' : '') + (key === day() ? 'now' : ''));
     cell.append(el('small', tags));
     cells.push(cell);
   }
@@ -175,7 +207,7 @@ $('#chartEx').onchange = renderStrength;
 function renderProgress() {
   renderCalendar();
   const rows = Object.keys(EX).map(id => [id, best(id)]).filter(x => x[1]);
-  $('#bests').replaceChildren(...rows.map(([id, s]) => { const li = el('li'); li.append(el('span', EX[id][0]), el('b', label(s))); return li; }));
+  $('#bests').replaceChildren(...rows.map(([id, s]) => { const li = el('li'); li.append(el('span', EX[id][0]), el('b', label(s, EX[id][7]))); return li; }));
   if (!rows.length) $('#bests').append(el('li', 'No sets logged yet.'));
   renderStrength();
 }
@@ -275,6 +307,8 @@ $('#weightForm').onsubmit = e => {
 
 /* ---------- Music ---------- */
 const audio = $('#audio');
+// Tells iOS this is music, so it carries on when the screen locks or the silent switch is on.
+if (navigator.audioSession) navigator.audioSession.type = 'playback';
 let tracks = [], current = -1, url, shuffle = false;
 const dbReady = new Promise((ok, no) => {
   const q = indexedDB.open('gym-music', 1);
@@ -316,7 +350,7 @@ function playTrack(i) {
   url = URL.createObjectURL(tracks[current].blob);
   audio.src = url; audio.play().catch(() => {});
   $('#trackName').textContent = tracks[current].name;
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: tracks[current].name, artist: 'Gym' });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: tracks[current].name, artist: 'Gym', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] });
   renderTracks();
 }
 const step = dir => {
@@ -348,6 +382,7 @@ if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('pause', () => audio.pause());
   navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
   navigator.mediaSession.setActionHandler('nexttrack', () => step(1));
+  navigator.mediaSession.setActionHandler('seekto', e => { audio.currentTime = e.seekTime; });
 }
 
 /* ---------- Backup ---------- */
@@ -365,17 +400,68 @@ $('#import').onchange = async e => {
     if (!Object.entries(d.weight).every(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && typeof v === 'number')) throw 0;
     if (!confirm('Replace your current logs with this backup?')) return;
     if (d.measures && !Object.entries(d.measures).every(([k, m]) => /^\d{4}-\d\d-\d\d$/.test(k) && obj(m) && Object.values(m).every(v => typeof v === 'number'))) throw 0;
-    data = { ...blank, measures: {}, ...d }; if (!DAYS[data.tab]) data.tab = 'Chest';
+    data = { ...blank, measures: {}, ...d }; 
     data.goal = +data.goal || 3000; save(); renderAll();
   } catch { alert('That is not a Gym backup file.'); }
   finally { e.target.value = ''; }
 };
 
+/* ---------- Plan ---------- */
+const MENU = {
+  Monday: ['Porridge (80 g oats, 300 ml milk), banana, scoop of whey', 'Chicken breast (150 g), rice (100 g dry), vegetables, olive oil', 'Greek yoghurt (250 g), berries, handful of nuts', 'Lean beef bolognese (150 g mince), pasta (100 g dry), salad', 'Cottage cheese (200 g)'],
+  Tuesday: ['3 eggs, 2 slices wholegrain toast, fruit', 'Tuna and bean salad, 2 wholemeal pittas', 'Protein shake with milk, banana, peanut butter', 'Salmon fillet, potatoes (350 g), green vegetables', 'Greek yoghurt (200 g)'],
+  Wednesday: ['Overnight oats with yoghurt, milk, seeds and berries', 'Turkey and avocado wrap (2 wraps), fruit', 'Cottage cheese on rice cakes', 'Chicken stir-fry with noodles and vegetables', 'Glass of milk (400 ml)'],
+  Thursday: ['Porridge, banana, scoop of whey', 'Jacket potato, tuna, sweetcorn, salad', '2 boiled eggs, fruit, nuts', 'Lean pork or tofu, rice, mixed vegetables', 'Cottage cheese (200 g)'],
+  Friday: ['Scrambled eggs, smoked salmon, toast', 'Chicken pasta salad', 'Protein shake, banana', 'Turkey chilli with beans, rice', 'Greek yoghurt (200 g)'],
+  Saturday: ['Protein pancakes, yoghurt, berries', 'Beef or bean burger in a bun, salad', 'Hummus, pittas, carrot sticks', 'Prawn or chickpea curry, rice', 'Glass of milk (400 ml)'],
+  Sunday: ['Eggs, beans, mushrooms, toast', 'Roast chicken (180 g), potatoes, vegetables', 'Greek yoghurt, granola', 'Lentil soup, 2 cheese and ham sandwiches', 'Cottage cheese (200 g)']
+};
+const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner', 'Before bed'];
+const phase = w => w <= 2 ? 'Learn the lifts. Choose weights that leave 3 reps in the tank.' : w <= 6 ? 'Build. Add weight or reps every week, leaving 1–2 reps in the tank.' : w === 7 ? 'Push. Take the last set of each exercise close to your limit, with safeties or a spotter.' : 'Easy week. Do half the sets, then note your new bests.';
+function renderPlan() {
+  const week = data.start ? Math.floor(Math.round((Date.parse(day()) - Date.parse(data.start)) / 864e5) / 7) + 1 : 0;
+  $('#planWeek').textContent = !week ? 'Eight weeks, four sessions a week, built for upper body strength and size.' : week > 8 ? 'Programme complete. Restart it using your new bests.' : `Week ${week} of 8. ${phase(week)}`;
+  $('#planStart').textContent = week ? 'Restart from today' : 'Start today';
+  $('#planDays').replaceChildren(...[1, 2, 3, 4, 5, 6, 0].map(n => {
+    const s = PROGRAMME[n], d = el('details'), sum = el('summary');
+    sum.append(el('span', ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][n]), el('b', s ? s.name : 'Rest'));
+    d.append(sum);
+    if (s) {
+      const ul = el('ul');
+      s.items.forEach(x => { const [id, sets, reps] = [].concat(x); ul.append(el('li', `${EX[id][0]}: ${sets || EX[id][1]} × ${reps || EX[id][2]}`)); });
+      d.append(ul);
+    } else sum.style.opacity = .6;
+    return d;
+  }));
+
+  const keys = Object.keys(data.weight).sort(), kg = data.weight[keys.at(-1)];
+  const water = kg && Math.round((kg * 35 + 500) / 250) * 250;
+  $('#targets').textContent = kg ? `For ${kg} kg: about ${Math.round((kg * 33 + 300) / 50) * 50} kcal, ${Math.round(kg * 1.8)} g protein and ${water} ml water a day.` : 'Log your bodyweight in the Body tab to get your calorie, protein and water targets.';
+  $('#useWater').hidden = !kg;
+  $('#useWater').textContent = `Use ${water} ml as my water goal`;
+  $('#useWater').onclick = () => { data.goal = water; save(); renderWater(); $('#useWater').textContent = 'Water goal set'; };
+
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
+  $('#menu').replaceChildren(...Object.entries(MENU).map(([name, meals]) => {
+    const d = el('details'), sum = el('summary'), ul = el('ul');
+    d.open = name === today;
+    sum.append(el('b', name));
+    meals.forEach((m, i) => ul.append(el('li', `${MEALS[i]}: ${m}`)));
+    d.append(sum, ul);
+    return d;
+  }));
+}
+$('#planStart').onclick = () => { if (data.start && !confirm('Restart the programme from week 1?')) return; data.start = day(); save(); renderPlan(); };
+
 /* ---------- Start ---------- */
+// iOS Safari ignores user-scalable=no, so block the pinch gesture too.
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== b.dataset.tab);
   document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-current', x === b));
   if (b.dataset.tab === 'progress') renderProgress();
+  if (b.dataset.tab === 'plan') renderPlan();
+  if (b.dataset.tab === 'train') renderTrain();
   scrollTo(0, 0);
 });
 let shownDay;
@@ -383,7 +469,7 @@ function renderAll() {
   shownDay = day();
   $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#weightDate').value = shownDay; $('#weightDate').max = shownDay;
-  renderTrain(); renderProgress(); renderWater(); renderWeight(); renderMeasures(); applyAwake();
+  renderTrain(); renderPlan(); renderProgress(); renderWater(); renderWeight(); renderMeasures(); applyAwake();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && day() !== shownDay) renderAll(); });
 renderAll();

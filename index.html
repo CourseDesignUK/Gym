@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05080E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,12 +25,32 @@
   <div class="card">
     <p class="eyebrow">Bulking basics</p>
     <ul>
-      <li>Train chest and arms twice a week, with at least 48 hours between hard sessions.</li>
+      <li>Train each upper body muscle about twice a week, with at least 48 hours between hard sessions.</li>
       <li>Finish most sets with 1–2 good reps left in the tank.</li>
       <li>Hit the top of the rep range on every set? Add 2.5 kg next time (1–2 kg per dumbbell).</li>
       <li>Eat a little more than you burn, with about 1.6–2.2 g protein per kg of bodyweight a day.</li>
       <li>Sleep 7–9 hours. Keep training back and legs for balance and healthy shoulders.</li>
     </ul>
+  </div>
+</section>
+
+<section id="plan" hidden>
+  <div class="card">
+    <p class="eyebrow">Upper body programme</p>
+    <p id="planWeek"></p>
+    <button class="btn" id="planStart">Start today</button>
+    <div id="planDays" class="days"></div>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Daily targets</p>
+    <p id="targets"></p>
+    <button class="ghost" id="useWater"></button>
+    <p class="muted">Spread water through the day and drink about 500 ml around training. Targets are general guidance; check with a doctor or dietitian if you have a health condition.</p>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Weekly menu</p>
+    <p class="muted">Roughly 2,800 kcal and 150 g protein or more a day with normal portions. Need more? Add rice, oats, bread or milk. Gaining too fast? Trim them. Swap anything you cannot eat.</p>
+    <div id="menu" class="days"></div>
   </div>
 </section>
 
@@ -137,6 +157,7 @@
 
 <nav>
   <button data-tab="train" aria-current="true">🏋️<span>Train</span></button>
+  <button data-tab="plan">📋<span>Plan</span></button>
   <button data-tab="progress">📈<span>Progress</span></button>
   <button data-tab="water">💧<span>Water</span></button>
   <button data-tab="weight">⚖️<span>Body</span></button>
