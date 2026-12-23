@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05080E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Gym</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1><span>G</span>ym</h1><p id="today" class="eyebrow"></p></header>
+
+<main>
+<section id="train">
+  <div class="seg" id="days"></div>
+  <div id="exercises"></div>
+  <div class="card">
+    <p class="eyebrow">Bulking basics</p>
+    <ul>
+      <li>Train chest and arms twice a week, with at least 48 hours between hard sessions.</li>
+      <li>Finish most sets with 1–2 good reps left in the tank.</li>
+      <li>Hit the top of the rep range on every set? Add 2.5 kg next time (1–2 kg per dumbbell).</li>
+      <li>Eat a little more than you burn, with about 1.6–2.2 g protein per kg of bodyweight a day.</li>
+      <li>Sleep 7–9 hours. Keep training back and legs for balance and healthy shoulders.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="water" hidden>
+  <div class="card center">
+    <p class="eyebrow">Water today</p>
+    <svg viewBox="0 0 120 120" class="ring">
+      <circle cx="60" cy="60" r="52" class="track"/>
+      <circle cx="60" cy="60" r="52" class="fill" id="ringFill" transform="rotate(-90 60 60)"/>
+      <text x="60" y="60" id="ringText"></text>
+      <text x="60" y="78" id="ringGoal" class="small"></text>
+    </svg>
+    <div class="row">
+      <button class="btn" data-ml="250">+250 ml</button>
+      <button class="btn" data-ml="500">+500 ml</button>
+      <button class="btn" data-ml="750">+750 ml</button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="waterUndo">Undo last</button>
+      <label class="inline">Goal (ml) <input id="waterGoal" type="number" inputmode="numeric" min="500" max="8000" step="250"></label>
+    </div>
+  </div>
+  <div class="card"><p class="eyebrow">Last 7 days</p><div id="waterWeek" class="bars"></div></div>
+</section>
+
+<section id="weight" hidden>
+  <div class="card">
+    <p class="eyebrow">Log bodyweight</p>
+    <form id="weightForm" class="row">
+      <input id="weightDate" type="date" required>
+      <input id="weightKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" placeholder="kg" required>
+      <button class="btn">Save</button>
+    </form>
+  </div>
+  <div class="card">
+    <p class="eyebrow">Trend</p>
+    <div id="weightSummary" class="muted"></div>
+    <svg id="weightChart" viewBox="0 0 320 160"></svg>
+    <ul id="weightList" class="list"></ul>
+  </div>
+</section>
+
+<section id="music" hidden>
+  <div class="card center">
+    <p class="eyebrow">Player</p>
+    <h2 id="trackName">No track</h2>
+    <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+    <div class="times"><span id="tNow">0:00</span><span id="tEnd">0:00</span></div>
+    <div class="row">
+      <button class="ghost" id="shuffle" aria-pressed="false">Shuffle</button>
+      <button class="ghost" id="prev" aria-label="Previous">⏮︎</button>
+      <button class="btn big" id="play" aria-label="Play">▶︎</button>
+      <button class="ghost" id="next" aria-label="Next">⏭︎</button>
+    </div>
+  </div>
+  <div class="card">
+    <label class="btn block">Add MP3s<input id="files" type="file" accept=".mp3,.m4a,audio/*" multiple hidden></label>
+    <p class="muted">Pick files from the Files app. They are copied into this app on your phone and work offline.</p>
+    <ul id="tracks" class="list"></ul>
+  </div>
+  <audio id="audio" preload="metadata"></audio>
+</section>
+
+<div class="card" id="backup">
+  <p class="eyebrow">Your data</p>
+  <p class="muted">Saved only on this device. Export a backup now and then (music is not included).</p>
+  <div class="row">
+    <button class="ghost" id="export">Export backup</button>
+    <label class="ghost">Import<input id="import" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</div>
+</main>
+
+<div id="rest" hidden><span>Rest <b id="restLeft"></b></span><button class="ghost" id="restAdd">+30s</button><button class="ghost" id="restSkip">Skip</button></div>
+
+<nav>
+  <button data-tab="train" aria-current="true">🏋️<span>Train</span></button>
+  <button data-tab="water">💧<span>Water</span></button>
+  <button data-tab="weight">⚖️<span>Weight</span></button>
+  <button data-tab="music">🎧<span>Music</span></button>
+</nav>
+
+<script src="anim.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
