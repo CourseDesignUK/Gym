@@ -65,6 +65,9 @@ function renderTrain() {
   $('#exercises').replaceChildren(...intro, ...items.map(x => exercise(...[].concat(x))));
 }
 
+// Starting weights in kg, used until a set has been logged. Reps start at the bottom of each range.
+const START_KG = { bench: 50, curl: 12, hammer: 12 };
+
 function exercise(id, setsToday, repsToday, restToday) {
   const [name, baseSets, baseReps, baseRest, muscles, hints, warn, unit = 'reps'] = EX[id];
   const nSets = setsToday || baseSets, reps = repsToday || baseReps, rest = restToday || baseRest;
@@ -92,8 +95,8 @@ function exercise(id, setsToday, repsToday, restToday) {
   for (let i = 0; i < nSets; i++) {
     const row = el('div', null, 'set'), kg = el('input'), r = el('input'), tick = el('button', '✓');
     const logged = history[today]?.[i], prev = logged || last[i] || last[last.length - 1];
-    Object.assign(kg, { type: 'number', inputMode: 'decimal', step: '0.5', min: '0', placeholder: 'kg', value: prev?.kg || '' });
-    Object.assign(r, { type: 'number', inputMode: 'numeric', min: '1', placeholder: unit, value: prev?.reps || '' });
+    Object.assign(kg, { type: 'number', inputMode: 'decimal', step: '0.5', min: '0', placeholder: 'kg', value: prev ? prev.kg || '' : START_KG[id] || '' });
+    Object.assign(r, { type: 'number', inputMode: 'numeric', min: '1', placeholder: unit, value: prev?.reps || parseInt(reps) || '' });
     kg.setAttribute('aria-label', `Set ${i + 1} weight in kg`); r.setAttribute('aria-label', `Set ${i + 1} ${unit}`);
     tick.setAttribute('aria-pressed', !!logged); tick.setAttribute('aria-label', `Log set ${i + 1}`);
     tick.onclick = () => {
